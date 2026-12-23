@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Прогноз свойств композитов</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+    <h1>Прогноз свойств композитов</h1>
+    <nav>
+        <a href="{{ url_for('properties') }}" {% if page== 'properties' %}class="active"{% endif %}>Модуль и
+        прочность</a>
+        <a href="{{ url_for('ratio') }}" {% if page== 'ratio' %}class="active"{% endif %}>Матрица-наполнитель</a>
+    </nav>
+</header>
+<main>
+    <form method="post">
+        <p class="hint">
+            {% if page == 'properties' %}
+            Введите параметры образца. Приложение оценит модуль упругости и прочность при растяжении.
+            {% else %}
+            Введите нужные свойства и параметры образца. Нейронная сеть предложит соотношение матрица-наполнитель.
+            {% endif %}
+            В полях уже стоят типичные значения.
+        </p>
+        <div class="fields">
+            {% for f in fields %}
+            <label for="{{ f.id }}">
+                <span>{{ f.name }}</span>
+                {% if f.is_angle %}
+                <select id="{{ f.id }}" name="{{ f.id }}">
+                    <option value="0" {% if f.value !='90' %}selected{% endif %}>0</option>
+                    <option value="90" {% if f.value==
+                    '90' %}selected{% endif %}>90</option>
+                </select>
+                <small>0 или 90</small>
+                {% else %}
+                <input id="{{ f.id }}" name="{{ f.id }}" value="{{ f.value }}" inputmode="decimal" autocomplete="off"
+                       required>
+                <small>от {{ f.low }} до {{ f.high }}</small>
+                {% endif %}
+            </label>
+            {% endfor %}
+        </div>
+        <div class="buttons">
+            <button type="submit">Рассчитать</button>
+            <a href="{{ request.path }}">Вернуть типичные значения</a>
+        </div>
+    </form>
+
+    <section class="result" aria-live="polite">
+        <h2>Результат</h2>
+        {% for e in errors %}<p class="error">{{ e }}</p>{% endfor %}
+        {% for w in warnings %}<p class="warning">{{ w }}</p>{% endfor %}
+        {% for a in answers %}
+        <div class="answer">
+            <h3>{{ a.name }}</h3>
+            <p class="value">{{ a.value }} {{ a.unit }}</p>
+            <p>Средняя ошибка на тесте: {{ a.mae }} {{ a.unit }}<br>Среднее по обучающим данным: {{ a.mean }} {{ a.unit
+                }}</p>
+        </div>
+        {% else %}
+        {% if not errors %}<p>Нажмите «Рассчитать», и здесь появится прогноз.</p>{% endif %}
+        {% endfor %}
+        <p class="note">Точность моделей сопоставима с прогнозом по среднему значению. Приложение учебное, для выбора
+            состава в производстве не подходит.</p>
+    </section>
+</main>
+</body>
+</html>
